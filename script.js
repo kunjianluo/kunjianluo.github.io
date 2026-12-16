@@ -93,3 +93,37 @@ async function renderVisitorMap() {
   } catch { summary.textContent = 'Visitor locations unavailable.'; }
 }
 renderVisitorMap();
+
+// Send only public-site interactions; local previews never use the production counter.
+if (location.hostname === 'kunjianluo.github.io') {
+  const pendingEvents = [];
+  function trackEvent(path, title) {
+    const event = {path, title, event: true};
+    if (typeof window.goatcounter?.count === 'function') window.goatcounter.count(event);
+    else pendingEvents.push(event);
+  }
+  const counterScript = document.querySelector('script[data-goatcounter]');
+  function flushEvents() {
+    if (typeof window.goatcounter?.count !== 'function') return;
+    while (pendingEvents.length) window.goatcounter.count(pendingEvents.shift());
+  }
+  counterScript?.addEventListener('load', flushEvents);
+  flushEvents();
+  document.querySelectorAll('a[href="assets/cv/Kunjian-Luo-CV.pdf"]').forEach(link => {
+    link.addEventListener('click', () => trackEvent('cv-download', 'CV download'));
+  });
+  const details = [
+    ['#cooling details', 'research-japan-details', 'Japan cooling research details'],
+    ['#cross-border details', 'research-cross-border-details', 'Cross-border mobility research details'],
+    ['#projects .project:nth-child(1) details', 'project-nighttime-details', 'Nighttime accessibility project details'],
+    ['#projects .project:nth-child(2) details', 'project-sky-details', 'Sky visibility project details'],
+    ['#projects .project:nth-child(3) details', 'project-time-bank-details', 'Time Bank project details'],
+  ];
+  details.forEach(([selector, path, title]) => {
+    document.querySelector(selector)?.addEventListener('toggle', function () {
+      if (this.open) trackEvent(path, title);
+    });
+  });
+  document.querySelector('a[href^="https://www.figma.com/proto/N6ZdggiLSIBjGgBYwIRrvj/"]')
+    ?.addEventListener('click', () => trackEvent('time-bank-figma', 'Time Bank Figma prototype'));
+}
